@@ -1,0 +1,3 @@
+```Any process launched by fodhelper.exe (UAC bypass)```
+index=botsv3 source="wineventlog:microsoft-windows-sysmon/operational" EventCode=1 ParentImage="*fodhelper.exe"
+| table _time, host, User, IntegrityLevel, Image, CommandLine

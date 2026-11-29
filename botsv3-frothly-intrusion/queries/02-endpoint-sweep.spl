@@ -1,0 +1,22 @@
+```Explore which fields Sysmon process-creation events carry```
+index=botsv3 sourcetype="xmlwineventlog" EventCode=1
+| fieldsummary
+| search values!="[]"
+| fields field values
+| sort + field
+
+```E1: rare processes, rarest first```
+index=botsv3 sourcetype="xmlwineventlog" EventCode=1
+| stats count by Image, host
+| sort + count
+
+```E2: rare parent -> child pairs```
+index=botsv3 sourcetype="xmlwineventlog" EventCode=1
+| stats count by Image, ParentImage, host
+| sort + count
+
+```E3: longest command lines```
+index=botsv3 sourcetype="xmlwineventlog" EventCode=1
+| eval field_length=len(CommandLine)
+| table Image, ParentImage, CommandLine, field_length, host, User
+| sort - field_length

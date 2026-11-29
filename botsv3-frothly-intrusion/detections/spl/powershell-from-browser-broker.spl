@@ -1,0 +1,4 @@
+```A file downloaded in Edge running PowerShell when opened```
+index=botsv3 source="wineventlog:microsoft-windows-sysmon/operational" EventCode=1
+  ParentImage="*browser_broker.exe" Image="*powershell.exe"
+| table _time, host, User, CommandLine

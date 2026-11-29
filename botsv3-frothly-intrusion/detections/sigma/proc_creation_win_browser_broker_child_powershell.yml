@@ -1,0 +1,21 @@
+title: PowerShell Launched by Edge Browser Broker
+id: 635c40a0-fc44-4720-8afb-aea94816f94b
+status: experimental
+description: Detects PowerShell started by browser_broker.exe, which happens when a file downloaded in legacy Microsoft Edge (for example a .lnk shortcut) is opened and runs a script.
+author: praise111
+date: 2026-11-29
+tags:
+    - attack.execution
+    - attack.t1204.002
+    - attack.t1059.001
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection:
+        ParentImage|endswith: '\browser_broker.exe'
+        Image|endswith: '\powershell.exe'
+    condition: selection
+falsepositives:
+    - Legitimate scripts opened directly from the browser (rare)
+level: high

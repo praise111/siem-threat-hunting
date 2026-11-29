@@ -1,0 +1,14 @@
+| tstats count where index=botsv3 by sourcetype | sort - count
+
+| tstats dc(host) as hosts, dc(sourcetype) as sourcetypes, count as events where index=botsv3
+
+| tstats count where index=botsv3 by host, sourcetype
+| stats sum(count) as events, dc(sourcetype) as sourcetype_count by host
+| sort - events
+| head 15
+
+| tstats min(_time) as first_event, max(_time) as last_event where index=botsv3
+| convert ctime(first_event) ctime(last_event)
+
+| tstats count where index=botsv3 by _time span=1d
+| where count > 0

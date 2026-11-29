@@ -1,0 +1,19 @@
+```Which hosts received the lure```
+index=botsv3 source="wineventlog:microsoft-windows-sysmon/operational" "BRUCE BIRTHDAY HAPPY HOUR PICS.lnk"
+| table _time, host, TargetFilename
+| sort + _time
+
+```Which hosts ran the hidden PowerShell stager / registry payload```
+index=botsv3 source="wineventlog:microsoft-windows-sysmon/operational" (EventCode=1 OR EventCode=12 OR EventCode=13)
+  ("Windows Update" OR "powershell.exe")
+| where like(CommandLine, "%Windows Update%") OR like(CommandLine, "%-enc%") OR like(TargetObject, "%Windows Update%")
+| table _time, host, User, EventCode, ParentImage, Image, CommandLine, TargetObject, Details
+| sort + _time
+
+```Which hosts connected to the C2 IP```
+index=botsv3 source="wineventlog:microsoft-windows-sysmon/operational" DestinationIp="45.77.53.176"
+| stats count by DestinationIp, SourceIp, host
+
+```Lure and C2 across all sources```
+index=botsv3 ("*BRUCE BIRTHDAY HAPPY HOUR PICS*" OR "45.77.53.176")
+| stats values(TargetFilename) as files, values(CommandLine) as commands by host, User

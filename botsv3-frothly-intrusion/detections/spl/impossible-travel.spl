@@ -1,0 +1,8 @@
+```One account signing in from two different cities within an hour```
+index=botsv3 sourcetype="ms:aad:signin"
+| rename location.city as city
+| sort 0 userPrincipalName _time
+| streamstats current=f last(_time) as prev_time, last(city) as prev_city, last(ipAddress) as prev_ip by userPrincipalName
+| where isnotnull(prev_city) AND city!=prev_city AND (_time - prev_time) < 3600
+| eval minutes_apart=round((_time - prev_time)/60, 1)
+| table _time, userPrincipalName, prev_city, prev_ip, city, ipAddress, minutes_apart

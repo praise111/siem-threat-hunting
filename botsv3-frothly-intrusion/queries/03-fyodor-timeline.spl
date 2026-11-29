@@ -1,0 +1,45 @@
+```Fields available for FYODOR-L in Sysmon```
+index=botsv3 source="wineventlog:microsoft-windows-sysmon/operational" host="FYODOR-L"
+| fieldsummary
+| search values!="[]"
+| fields field values
+
+```Timeline of FYODOR-L```
+index=botsv3 source="wineventlog:microsoft-windows-sysmon/operational" host="FYODOR-L"
+| table _time, EventCode, User, Image, ParentImage, CurrentDirectory, SourceIp, DestinationIp, TargetFilename, TargetObject, CommandLine
+| sort + _time
+
+```Everything around the Empire PowerShell process (PID 10440)```
+index=botsv3 host="FYODOR-L" "10440"
+| table _time, EventCode, Image, ParentImage, CommandLine, DestinationIp, DestinationPort
+| sort + _time
+
+```Elevation check: integrity level of fodhelper and the admin actions```
+index=botsv3 source="wineventlog:microsoft-windows-sysmon/operational" EventCode=1 host="FYODOR-L"
+  (Image="*fodhelper.exe" OR ParentImage="*fodhelper.exe" OR CommandLine="*svcvnc*" OR CommandLine="*schtasks*" OR CommandLine="*advfirewall*")
+| table _time, IntegrityLevel, ParentImage, Image, CommandLine
+| sort + _time
+
+```Who wrote the registry payloads```
+index=botsv3 source="wineventlog:microsoft-windows-sysmon/operational" (EventCode=12 OR EventCode=13) host="FYODOR-L"
+  (TargetObject="*Windows Update*" OR TargetObject="*ms-settings*" OR TargetObject="*Network*debug*")
+| table _time, EventCode, Image, TargetObject, Details
+| sort + _time
+
+```Is process-access (Event ID 10) collected on this host?```
+index=botsv3 source="wineventlog:microsoft-windows-sysmon/operational" host="FYODOR-L"
+| stats count by EventCode
+
+```The lure's stager command line (for decoding)```
+index=botsv3 source="wineventlog:microsoft-windows-sysmon/operational" EventCode=1 host="FYODOR-L" ParentImage="*browser_broker.exe" Image="*powershell.exe"
+| table _time, CommandLine
+
+```Download to execution, 11:01:30-11:02:00```
+index=botsv3 source="wineventlog:microsoft-windows-sysmon/operational" host="FYODOR-L" earliest="08/20/2018:11:01:30" latest="08/20/2018:11:02:00"
+| table _time, EventCode, ParentImage, Image, TargetFilename, DestinationIp, DestinationPort
+| sort + _time
+
+```The internal scan```
+index=botsv3 source="wineventlog:microsoft-windows-sysmon/operational" EventCode=1 host="FYODOR-L" Image="*hdoor.exe"
+| table _time, ParentImage, Image, CommandLine
+| sort + _time

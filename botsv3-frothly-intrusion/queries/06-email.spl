@@ -1,0 +1,14 @@
+```All SMTP messages in time order```
+index=botsv3 sourcetype="stream:smtp"
+| table _time, sender, SenderAddress, receiver, RecipientAddress, subject
+| sort + _time
+
+```The blocked macro email```
+index=botsv3 ("Draft Financial Plan" OR "Malware Alert Text.txt")
+| table _time, sourcetype, sender, receiver, subject, attach_filename
+| sort + _time
+
+```The odd external recipient```
+index=botsv3 ("ec2-52-38-112-145" OR "52.38.112.145")
+| stats count, earliest(_time) as first, latest(_time) as last, values(host) as hosts by sourcetype
+| convert ctime(first) ctime(last)

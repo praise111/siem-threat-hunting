@@ -1,0 +1,3 @@
+```Anonymous (anyone-with-the-link) sharing links. In production, compare ClientIP against the user's last 30 days of IPs.```
+index=botsv3 sourcetype="o365:management:activity" Operation="AnonymousLinkCreated"
+| table _time, UserId, ClientIP, UserAgent, ObjectId

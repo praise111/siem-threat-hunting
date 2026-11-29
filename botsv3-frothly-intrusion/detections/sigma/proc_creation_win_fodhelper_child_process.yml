@@ -1,0 +1,20 @@
+title: Child Process of fodhelper.exe (UAC Bypass)
+id: 6d23ec4c-42c4-4f97-9148-a31794aa69a3
+status: experimental
+description: Detects any process started by fodhelper.exe. fodhelper.exe auto-elevates without a UAC prompt and reads a user-writable registry key, so a child process usually means a UAC bypass.
+author: praise111
+date: 2026-11-29
+tags:
+    - attack.privilege_escalation
+    - attack.defense_evasion
+    - attack.t1548.002
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection:
+        ParentImage|endswith: '\fodhelper.exe'
+    condition: selection
+falsepositives:
+    - Unknown
+level: high

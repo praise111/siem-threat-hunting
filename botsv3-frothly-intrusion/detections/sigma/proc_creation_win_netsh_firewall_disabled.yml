@@ -1,0 +1,23 @@
+title: Windows Firewall Disabled with netsh
+id: 7a64fd14-c738-4da9-b1d4-3f4488c8731b
+status: experimental
+description: Detects netsh being used to turn off the Windows Firewall, as seen when an attacker disabled all firewall profiles after gaining admin rights.
+author: praise111
+date: 2026-11-29
+tags:
+    - attack.defense_evasion
+    - attack.t1562.004
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection:
+        Image|endswith: '\netsh.exe'
+        CommandLine|contains|all:
+            - 'advfirewall'
+            - 'state'
+            - 'off'
+    condition: selection
+falsepositives:
+    - Administrators troubleshooting network issues
+level: high

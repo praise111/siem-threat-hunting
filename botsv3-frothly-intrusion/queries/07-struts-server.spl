@@ -1,0 +1,19 @@
+```Exploit commands as recorded by osquery on the server```
+index=botsv3 sourcetype="*osquery*" ("colonel" OR "tomcat7" OR "backpipe" OR "45.77.53.176" OR "whoami" OR "useradd")
+| table _time, host, name, columns.path, columns.cmdline, columns.uid, columns.parent
+| sort + _time
+
+```Which user ran them```
+index=botsv3 sourcetype="osquery:results" ("colonel" OR "tomcat7" OR "backpipe" OR "useradd" OR "whoami" OR "45.77.53.176")
+| stats earliest(_time) as first, values(columns.cmdline) as commands by host, columns.uid
+| convert ctime(first)
+
+```Was tomcat7 created```
+index=botsv3 "tomcat7" NOT "useradd"
+| table _time, host, sourcetype, _raw
+| sort + _time
+
+```Reverse shell traffic```
+index=botsv3 "45.77.53.176" ("8088" OR "192.168.9.30")
+| table _time, sourcetype, src_ip, src_port, dest_ip, dest_port, action, bytes_in, bytes_out, protocol_stack
+| sort + _time

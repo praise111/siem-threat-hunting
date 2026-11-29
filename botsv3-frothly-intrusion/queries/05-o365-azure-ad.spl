@@ -1,0 +1,36 @@
+```bgist's O365 activity by IP and User-Agent (baseline vs attacker)```
+index=botsv3 sourcetype="o365:management:activity" UserId="bgist@froth.ly"
+| stats count, earliest(_time) as first_seen, latest(_time) as last_seen by ClientIP, UserAgent, Operation, file_name
+| convert ctime(first_seen) ctime(last_seen)
+
+```bgist sign-ins: time, IP, city```
+index=botsv3 "*bgist@froth.ly*" loginStatus
+| table _time, ipAddress, location.city, userDisplayName
+| sort + _time
+
+```All Azure AD sign-ins```
+index=botsv3 sourcetype="ms:aad:signin"
+| table _time, ipAddress, loginStatus, location.city, userPrincipalName, userDisplayName
+| sort + _time
+
+```Which accounts the attacker IP signed into```
+index=botsv3 "104.207.83.63" Operation=UserLoggedIn
+| table _time, ResultStatus, UserId
+| sort + _time
+
+```Attacker activity between first sign-in and the lure email```
+index=botsv3 "104.207.83.63" earliest="08/20/2018:10:51:09" latest="08/20/2018:10:58:43"
+
+```How the lure was shared```
+index=botsv3 sourcetype="o365:management:activity" Operation="SharingSet" UserId="bgist@froth.ly"
+| table _time, ClientIP, UserAgent, TargetUserOrGroupName, TargetUserOrGroupType, EventData, ObjectId
+
+```Fyodor's account after the attacker's sign-in```
+index=botsv3 sourcetype="o365:management:activity" UserId="fyodor@froth.ly" earliest="08/20/2018:11:47:00"
+| table _time, ClientIP, UserAgent, Workload, Operation, ObjectId
+| sort + _time
+
+```Upload, anonymous link and sharing, in order```
+index=botsv3 sourcetype="o365:management:activity" UserId="bgist@froth.ly" (Operation=FileUploaded OR Operation=AnonymousLinkCreated OR Operation=SharingSet)
+| table _time, Operation, ClientIP, UserAgent, TargetUserOrGroupName, ObjectId
+| sort + _time
