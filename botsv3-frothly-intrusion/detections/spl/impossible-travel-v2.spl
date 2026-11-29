@@ -1,0 +1,12 @@
+```Impossible travel v2: city change within an hour, sign-in succeeded without MFA, from a device the account hadn't used before.```
+```In production, also drop allowlisted VPN/company egress IPs (lookup) and use a 30-day device baseline instead of first-seen in the search window.```
+index=botsv3 sourcetype="ms:aad:signin" loginStatus=Success
+| rename location.city as city
+| eval device=coalesce(deviceInformation, "unknown")
+| sort 0 userPrincipalName _time
+| streamstats current=f last(_time) as prev_time, last(city) as prev_city, last(ipAddress) as prev_ip by userPrincipalName
+| streamstats count as device_seen by userPrincipalName, device
+| where isnotnull(prev_city) AND city!=prev_city AND (_time - prev_time) < 3600
+    AND mfaRequired="false" AND device_seen=1
+| eval minutes_apart=round((_time - prev_time)/60, 1)
+| table _time, userPrincipalName, prev_city, city, ipAddress, device, mfaRequired, minutes_apart

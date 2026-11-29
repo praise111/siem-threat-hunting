@@ -6,9 +6,9 @@
 
 ## Summary
 
-A compromised Office 365 account was used to phish the company from the inside. On 20 August 2018, an attacker signed into employee Bruce Gist's O365 account from Hong Kong, 52 seconds after Bruce's own sign-in from Denver. MFA was not required for the account. A first phishing email with a macro attachment had its attachment stripped by Microsoft's email protection. Two minutes later the attacker uploaded a Windows shortcut disguised as party photos (`BRUCE BIRTHDAY HAPPY HOUR PICS.lnk`) to Bruce's OneDrive and emailed an anonymous link to the company-wide `allhands@` list.
+A compromised Office 365 account was used to phish the company from the inside. On 20 August 2018, an attacker signed into employee Bruce Gist's O365 account from Hong Kong, 52 seconds after Bruce's own sign-in from Denver. MFA wasn't required for those sign-ins, and the attacker had the password before their first attempt. A first phishing email with a macro attachment had its attachment stripped by Microsoft's email protection. Two minutes later the attacker uploaded a Windows shortcut disguised as party photos (`BRUCE BIRTHDAY HAPPY HOUR PICS.lnk`) to Bruce's OneDrive and emailed an anonymous link to the company-wide `allhands@` list.
 
-Eight laptops downloaded the file and three ran it, launching a PowerShell Empire stager that called back to `45.77.53.176:443`. On FYODOR-L the attacker escalated privileges with a `fodhelper.exe` UAC bypass, created a local admin account, set up and later removed a SYSTEM scheduled task, turned off the Windows Firewall, scanned the internal subnet, and exploited an Apache Struts 2 application on the Linux server **hoth** (`192.168.9.30`). There, commands ran as a service account (uid 111) and as root (uid 0); the attacker compiled a local exploit, created a hidden root-level account `tomcat7` (gone again by mid-afternoon), and opened a reverse shell to `45.77.53.176:8088` that moved more than 1 MB. The attacker also signed into Fyodor's O365 account and changed mailbox permissions.
+Eight laptops downloaded the file and three ran it, launching a PowerShell Empire stager that called back to `45.77.53.176:443`. On FYODOR-L the attacker escalated privileges with a `fodhelper.exe` UAC bypass, created a local admin account, set up and later removed a SYSTEM scheduled task, turned off the Windows Firewall, scanned the internal subnet, and exploited an Apache Struts 2 application on the Linux server **hoth** (`192.168.9.30`). There, commands ran as a service account (uid 111) and as root (uid 0); the attacker compiled a local exploit, created a hidden root-level account `tomcat7` (gone again by mid-afternoon), and opened a reverse shell to `45.77.53.176:8088` that moved more than 1 MB. The attacker also signed into Fyodor's O365 account and changed mailbox permissions. By 15:52 an administrator had disabled Bruce's account.
 
 No questions or walkthroughs were used. Findings come from the data, and every claim is labelled:
 
@@ -176,6 +176,7 @@ L02–L06 share FYODOR-L and a 13-second window (download → PowerShell → out
 | 12:33:45–12:34:00 | Backpipe and reverse shell sent to hoth a second time | Observed |
 | 13:48–15:33 | `tomcat7` removed from hoth (corrected inventory times) | Observed window; who removed it is open |
 | 15:50:45 | bgist signs in from `157.97.121.132` (Denver) | Observed |
+| 15:52:23 | bgist's sign-ins start failing: "The account has been disabled by an administrator" | Observed |
 
 ### 5.2 Initial access: Bruce Gist's O365 account
 
@@ -189,6 +190,8 @@ L02–L06 share FYODOR-L and a 13-second window (download → PowerShell → out
 
 **Observed:** the attacker's sign-ins succeeded with **`mfaRequired: false`** and no MFA method or result recorded. The sign-in at 10:51:25 was to "Office365 Shell WCSS-Client", with device information `;;aBrowser 3.5;`. Across the session the account reached the Office 365 portal, O365 suite, Exchange Online and the Azure portal.
 
+**Observed:** MFA wasn't applied to every sign-in. Of 220 sign-ins in the dataset, 37 (across 4 accounts) required MFA. bgist had 2 sign-ins that required it and 18 that didn't; fyodor and bstoll show the same mix. The attacker's sign-ins all fell on the no-MFA side. Which applications or conditions triggered MFA wasn't checked.
+
 ![Successful logins from 104.207.83.63: 12 for bgist, 6 for fyodor](./images/12-attacker-ip-logins.png)
 
 **Observed:** `104.207.83.63` produced 18 successful `UserLoggedIn` events: 12 for bgist and 6 for fyodor.
@@ -197,7 +200,13 @@ L02–L06 share FYODOR-L and a 13-second window (download → PowerShell → out
 
 ![Uploads, link creation and sharing from 104.207.83.63, all with the NaenaraBrowser User-Agent](./images/24-upload-link-sharing.png)
 
-**Open:** no failed logins were observed before the attacker's successful sign-in, but whether failed sign-ins are collected in this dataset wasn't confirmed.
+**Observed:** failed sign-ins are collected (10 in the dataset), and none came from `104.207.83.63` or hit bgist's account before 10:51.
+
+**Inferred:** the attacker already had Bruce's password before their first attempt. How they got it is outside this data.
+
+**Observed:** from 15:52:23, bgist's own sign-ins from Denver fail with "User account is disabled. The account has been disabled by an administrator."
+
+**Inferred:** Frothly had detected the compromise and disabled the account by then. Together with `tomcat7` disappearing from hoth between 13:48 and 15:33, this suggests response activity that afternoon.
 
 ### 5.3 Delivery: two internal phishing emails
 
@@ -383,13 +392,17 @@ This section is also the main lesson of the hunt: the commands on FYODOR-L only 
 | 11:48:28 | 104.207.83.63 | `New-MailboxSearch` | eDiscovery search across mailboxes | Yes (known IP) |
 | 12:09:59 | 104.207.83.63 | `Add-RecipientPermission` (ghoppy) | Send-as rights on ghoppy's mailbox | Yes |
 | 12:10:00 | 104.207.83.63 | `Add-MailboxPermission` (ghoppy) | Access to ghoppy's mailbox | Yes |
-| 12:21:40 | 199.66.91.253 | `New-TransportRule` | New mail-flow rule | Open |
-| 12:27:29 | 199.66.91.253 | `Update-RoleGroupMember` (Discovery Management) | Change to eDiscovery rights | Open |
+| 12:21:40 | 199.66.91.253 | `New-TransportRule` | New mail-flow rule | Likely (inferred) |
+| 12:27:29 | 199.66.91.253 | `Update-RoleGroupMember` (Discovery Management) | Change to eDiscovery rights | Likely (inferred) |
 | 12:43:02 | 2a01:111:f100:1002::4134:c440 | `Set-Mailbox` (klagerfield) | Mailbox settings changed | Open |
 | 12:49:42 | 107.77.213.96 | `FileSyncUploadedFull` `blargh.tgz` | Archive synced into Fyodor's OneDrive | Open |
-| 12:54:29+ | 199.66.91.253 | OneDrive page views (macOS, Chrome 67) | Someone browsing Fyodor's OneDrive | Open |
+| 12:54:29+ | 199.66.91.253 | OneDrive page views (macOS, Chrome 67) | Someone browsing Fyodor's OneDrive | Likely (inferred) |
 
-**Inferred:** after taking over Fyodor's account, the attacker targeted email: a mailbox search and delegate access to ghoppy's mailbox. The parameters of the later Exchange changes and the identity of the other IPs weren't examined.
+**Observed:** `199.66.91.253` (Clarkson Village) first appears on Fyodor's account 4.3 minutes after the Hong Kong session (impossible-travel results). It produced failed sign-ins on fyodor at 12:17:08 and 12:17:18, then on klagerfield at 12:42:37, 12:43:14 ("entered expired password") and 12:43:24. The `Set-Mailbox` change on klagerfield's mailbox was made at 12:43:02, in the middle of those attempts.
+
+**Inferred:** `199.66.91.253` is most likely a second attacker address. It follows the Hong Kong session, tries passwords on another account, and made the transport-rule and role-group changes from Fyodor's account.
+
+**Inferred:** after taking over Fyodor's account, the attacker targeted email: a mailbox search and delegate access to ghoppy's mailbox. The parameters of the later Exchange changes, and who is behind `107.77.213.96` and the IPv6 address, weren't examined.
 
 ## 6. Indicators of compromise
 
@@ -453,6 +466,7 @@ Written from this hunt's findings. SPL in [`detections/spl/`](./detections/spl/)
 | Rule | Catches | Data source |
 |---|---|---|
 | Impossible travel | One account signing in from two cities within an hour | Azure AD sign-ins |
+| Impossible travel v2 (tuned) | The same, but only when the sign-in succeeded without MFA from a device the account hadn't used before | Azure AD sign-ins |
 | PowerShell launched by `browser_broker.exe` | A downloaded file running a script | Sysmon Event ID 1 |
 | `fodhelper.exe` launching a child process | UAC bypass | Sysmon Event ID 1 |
 | Anonymous sharing link created | Files exposed to anyone with the link | O365 activity |
@@ -461,6 +475,7 @@ Written from this hunt's findings. SPL in [`detections/spl/`](./detections/spl/)
 In production, the anonymous-link rule would compare the IP against the user's usual IPs over the past 30 days instead of alerting on every link.
 
 <!-- include: detections/spl/impossible-travel.spl | Impossible travel (SPL) -->
+<!-- include: detections/spl/impossible-travel-v2.spl | Impossible travel v2, tuned (SPL) -->
 <!-- include: detections/spl/powershell-from-browser-broker.spl | PowerShell launched by browser_broker.exe (SPL) -->
 <!-- include: detections/spl/fodhelper-uac-bypass.spl | UAC bypass through fodhelper.exe (SPL) -->
 <!-- include: detections/spl/o365-anonymous-link-created.spl | Anonymous sharing link created (SPL) -->
@@ -475,6 +490,16 @@ In production, the anonymous-link rule would compare the IP against the user's u
 
 **Inferred:** as written, the rule is too noisy for production. It needs a speed check (distance between the two locations from `iplocation` latitude and longitude, divided by the time between sign-ins, alerting above airliner speed) and an allowlist for known VPN and mobile ranges.
 
+### Tuning the impossible-travel rule (v2)
+
+Following reviewer feedback, v2 adds conditions: the distant sign-in succeeded **without MFA**, from a **device the account hadn't used before** (`deviceInformation`). In production it would also skip IPs on an allowlist of VPN and company egress addresses; this dataset has no such list.
+
+![Impossible-travel v2: 6 results, with the Denver → Hong Kong sign-in still firing](./images/34-detection-impossible-travel-v2.png)
+
+**Observed:** v2 returns 6 results instead of 14, and the bgist Denver → Hong Kong sign-in (0.9 minutes, device `;;aBrowser 3.5;`) still fires. Fyodor's Hong Kong → Clarkson Village move remains too. The other four (bstoll, ghoppy and two later fyodor moves) would need triage. One fyodor result is 0.0 minutes apart between two towns, which points to IP geolocation error rather than travel.
+
+**Inferred:** the remaining noise is mostly mobile and residential IPs, which the allowlist and a speed check would cut further. "First device seen" is measured here within a single day of data; in production it would use a 30-day baseline.
+
 ![fodhelper rule: two results, both at High integrity on FYODOR-L](./images/33-detection-fodhelper.png)
 
 **Observed:** the `fodhelper.exe` rule returned exactly two results, at 11:07:06 and 12:32:12 on FYODOR-L, both true positives.
@@ -482,7 +507,7 @@ In production, the anonymous-link rule would compare the IP against the user's u
 ## 9. Open questions
 
 1. Do other Frothly staff sign in from `157.97.121.5` or `157.97.121.132`?
-2. Are failed sign-ins collected at all?
+2. How did the attacker get Bruce's password, and an (expired) password for klagerfield? Who disabled Bruce's account?
 3. Who removed `tomcat7` from hoth between 13:48 and 15:33, and how?
 4. Where was `HKLM\Software\Microsoft\Network\debug` written, and when?
 5. What did the SYSTEM PowerShell launched by `WmiPrvSE.exe` at 11:15:27 run?
@@ -491,7 +516,7 @@ In production, the anonymous-link rule would compare the IP against the user's u
 8. Do the five hosts with no execution evidence send Sysmon data? What do their Symantec records show?
 9. Who or what is `ubuntu@ec2-52-38-112-145…`? (Not a Frothly host in CloudTrail or the inventory.)
 10. Parameters of the transport rule, role group change and `Set-Mailbox`; what `New-MailboxSearch` searched for.
-11. Who are `199.66.91.253`, `107.77.213.96` and `2a01:111:f100:1002::4134:c440`? What is in `blargh.tgz`?
+11. Confirm `199.66.91.253` as attacker infrastructure. Who are `107.77.213.96` and `2a01:111:f100:1002::4134:c440`? What is in `blargh.tgz`?
 12. Did `colonelnew` run? What did uid 1000 do on hoth at 14:33:54?
 13. Which way did the 1.15 MB on the port-8088 connection go? Confirm that `192.168.8.103` is FYODOR-L after address translation.
 14. L01 (`putty.exe` on 3 hosts): confirm users and destinations.
@@ -514,7 +539,7 @@ In production, the anonymous-link rule would compare the IP against the user's u
 
 ## 11. Recommendations
 
-- Require MFA for all O365 accounts and enable sign-in risk policies (impossible travel, unfamiliar location).
+- Require MFA on every O365 sign-in, not only for some applications or conditions: the attacker's sign-ins fell outside MFA on accounts that were prompted at other times. Add sign-in risk policies (impossible travel, unfamiliar location).
 - Restrict or alert on anonymous (anyone-with-the-link) sharing in OneDrive and SharePoint, especially for shortcut and executable file types.
 - Block `.lnk` and other executable file types from browser downloads, and alert on browser processes launching script interpreters.
 - Alert on auto-elevating binaries (`fodhelper.exe`) launching child processes, new local admin accounts, SYSTEM scheduled tasks, firewall changes and PowerShell launched by `WmiPrvSE.exe`.
