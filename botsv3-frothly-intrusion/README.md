@@ -24,7 +24,7 @@ No questions or walkthroughs were used. Findings come from the data, and every c
 
 | Component | Detail |
 |---|---|
-| SIEM | Splunk Enterprise in a Kali Linux VM (VMware Workstation) |
+| SIEM | Splunk Enterprise 10.4.0 on an Ubuntu Server VM, searched from Kali Linux over a host-only network (VMware Workstation; see [cybersecurity-home-lab](https://github.com/praise111/cybersecurity-home-lab)) |
 | Dataset | BOTS v3, `botsv3_data_set.tgz` (about 320 MB, pre-indexed), MD5 checked against the published value |
 | Install | Downloaded with `curl`, extracted with `tar -xzf` into `$SPLUNK_HOME/etc/apps`, Splunk restarted |
 | Add-ons | Common Information Model, Microsoft Windows, Sysmon, AWS, Microsoft Office 365, Splunk Stream, URL Toolbox |

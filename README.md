@@ -12,7 +12,7 @@ Threat hunts run in a self-built Splunk home lab against public security dataset
 
 | Component | Detail |
 |---|---|
-| SIEM | Splunk Enterprise in a Kali Linux VM (VMware Workstation) |
+| SIEM | Splunk Enterprise 10.4.0 on an Ubuntu Server VM, searched from Kali Linux over a host-only network (VMware Workstation; see [cybersecurity-home-lab](https://github.com/praise111/cybersecurity-home-lab)) |
 | Add-ons | CIM, Microsoft Windows, Sysmon, AWS, Microsoft Office 365, Splunk Stream, URL Toolbox |
 
 ## Each hunt folder contains
