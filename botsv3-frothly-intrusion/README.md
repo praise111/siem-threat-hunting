@@ -492,7 +492,7 @@ In production, the anonymous-link rule would compare the IP against the user's u
 
 ### Tuning the impossible-travel rule (v2)
 
-Following reviewer feedback, v2 adds conditions: the distant sign-in succeeded **without MFA**, from a **device the account hadn't used before** (`deviceInformation`). In production it would also skip IPs on an allowlist of VPN and company egress addresses; this dataset has no such list.
+Following a reviewers feedback, v2 adds conditions: the distant sign-in succeeded **without MFA**, from a **device the account hadn't used before** (`deviceInformation`). In production it would also skip IPs on an allowlist of VPN and company egress addresses; this dataset has no such list.
 
 ![Impossible-travel v2: 6 results, with the Denver → Hong Kong sign-in still firing](./images/34-detection-impossible-travel-v2.png)
 
